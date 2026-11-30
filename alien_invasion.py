@@ -5,6 +5,7 @@ import pygame
 
 from settings import Settings
 from game_stats import GameStats
+from scoreboard import Scoreboard
 from button import Button
 from ship import Ship
 from bullet import Bullet
@@ -29,6 +30,7 @@ class AlienInvasion:
         
         # 게임 기록을 저장할 인스턴스를 만듭니다.
         self.stats = GameStats(self)
+        self.sb = Scoreboard(self)
         
         self.ship = Ship(self)
         self.bullets = pygame.sprite.Group()
@@ -100,6 +102,9 @@ class AlienInvasion:
         # 게임 기록 초기화
         self.settings.initialize_dynamic_settings()
         self.stats.reset_stats()
+        self.sb.prep_score()
+        self.sb.prep_level()
+        self.sb.prep_ships()
         self.game_active = True
         
         # 남아있는 탄환과 외계인을 모두 제거합니다.
@@ -136,14 +141,24 @@ class AlienInvasion:
         # 외계인을 맞힌 탄환이 있는지 확인합니다.
         # 맞힌 탄환이 있으면 탄환과 외계인을 제거합니다.
         collisions = pygame.sprite.groupcollide(
-            self.bullets, self.aliens, False, True)
-
+            self.bullets, self.aliens, True, True)
+        
+        if collisions:
+            for aliens in collisions.values():
+                self.stats.score += self.settings.alien_points * len(aliens)
+            self.sb.prep_score()
+            self.sb.check_high_score()
+        
         # 외계인을 모두 제거했다면
         if not self.aliens:
             # 남아있는 탄환을 제거하고, 함대를 새로 만듭니다.
             self.bullets.empty()
             self._create_fleet()
             self.settings.increase_speed()
+            
+            # 레벨을 1올리기
+            self.stats.level += 1
+            self.sb.prep_level()
     
     def _update_aliens(self):
         """외계인 함대의 수평 방향을 바꾸고 아래로 내려갑니다."""
@@ -200,8 +215,9 @@ class AlienInvasion:
     def _ship_hit(self):
         """외계인이 우주선에 충돌할 때 할 작업"""
         if self.stats.ships_left > 0:
-            # ships_left에서 1을 뺍니다.
+            # ships_left에서 1을 뺀 후 점수판을 업데이트합니다.
             self.stats.ships_left -= 1
+            self.sb.prep_ships()
         
             # 남아있는 탄환과 외계인을 모두 제거합니다.
             self.bullets.empty()
@@ -229,11 +245,15 @@ class AlienInvasion:
         """화면의 이미지를 업데이트하고, 화면을 새로 그립니다."""
         self.screen.fill(self.settings.bg_color)
         
-        for bullet in self.bullets.sprites():
-            bullet.draw_bullet()
+        if self.game_active:
+            for bullet in self.bullets.sprites():
+                bullet.draw_bullet()
             
         self.ship.blitme()
         self.aliens.draw(self.screen)
+        
+        # 점수 정보를 그립니다.
+        self.sb.show_score()
         
         if not self.game_active:
             self.play_button.draw_button()

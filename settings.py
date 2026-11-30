@@ -9,7 +9,7 @@ class Settings:
         self.bg_color = (230, 230, 230)
         
         # 우주선 설정
-        self.ship_limit = 1
+        self.ship_limit = 3
         
         # 탄환 설정
         self.bullet_width = 300
@@ -21,7 +21,10 @@ class Settings:
         self.fleet_drop_speed = 10
         
         # 게임을 빠르게 만드는 속도
-        self.speedup_scale = 1.5
+        self.speedup_scale = 1.1
+        
+        # 외계인 점수가 늘어나는 속도 
+        self.score_scale = 1.5
         
         self.initialize_dynamic_settings()
         
@@ -29,13 +32,18 @@ class Settings:
         """게임을 진행하는 동안 변하는 설정 초기화"""
         self.ship_speed = 4.5
         self.bullet_speed = 4.5
-        self.alien_speed = 1.0
+        self.alien_speed = 10.0
         
         # 1은 오른쪽, -1은 왼쪽입니다.
         self.fleet_direction = 1
+        
+        # 점수 설정 
+        self.alien_points = 50
     
     def increase_speed(self):
-        """속도 설정을 높입니다."""
+        """속도 설정과 외계인 점수를 늘립니다."""
         self.ship_speed *= self.speedup_scale
         self.bullet_speed *= self.speedup_scale
         self.alien_speed *= self.speedup_scale
+        
+        self.alien_points = int(self.alien_points * self.score_scale)
